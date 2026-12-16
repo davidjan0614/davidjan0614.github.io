@@ -1,0 +1,61 @@
+<!doctype html><html lang="zh-Hant"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AXIS LAB | 六軸機械臂模擬器</title><link rel="stylesheet" href="./ui.css"></head>
+<body>
+<header><div class="brand"><svg viewBox="0 0 36 36" width="34" height="34" fill="#ff7929"><path d="M0 31 16 3h7L7 31zM12 31l11-19 4 7-7 12zm12 0 5-9 6 9z"/></svg>AXIS <span>LAB</span></div>
+<h1>六軸機械臂模擬器</h1><div class="sp"></div>
+<div id="safety" role="status">干涉檢查</div><button id="import" data-icon="upload">匯入 CAD</button><button id="help" title="操作說明" data-icon="help"></button></header>
+<main><section id="workspace">
+<div id="stage" aria-label="六軸機械臂 3D 工作站">
+<div class="tools">
+<label class="view"><i data-icon="cube"></i><select aria-label="選擇視角" id="view"><option value="iso">等角視圖</option><option value="top">上視圖</option><option value="front">前視圖</option><option value="side">右視圖</option></select></label>
+<div class="group"><button id="fit" title="重設視角" data-icon="fit"></button><button id="grid" aria-pressed="true" title="顯示格線" data-icon="grid"></button></div>
+<div class="group"><button id="path" aria-pressed="true" data-icon="path" title="末端軌跡"><span>軌跡</span></button><button id="range" aria-pressed="false" data-icon="shell" title="理論最大工作範圍"><span>工作範圍</span></button></div></div>
+<canvas id="gizmo" width="160" height="160" aria-hidden="true"></canvas>
+<div id="warning" role="alert" hidden></div>
+<div id="task"><b id="runState"></b><span id="phase"></span></div>
+<div class="hint"><i data-icon="mouse"></i><span id="hint">左鍵旋轉　右鍵平移　滾輪縮放</span></div>
+</div>
+<footer><div><span>累計分揀</span><div><strong id="total">0</strong> 件</div></div>
+<div id="counts"></div><div class="time"><span><i data-icon="clock"></i>運轉時間</span><strong id="time">00:00:00</strong></div>
+<button id="zero" title="計數與計時歸零" data-icon="reset"></button></footer>
+</section>
+<aside>
+<nav><button data-tab="run" class="chosen" data-icon="sliders">控制台</button><button data-tab="setup" data-icon="settings">機構設定</button><button data-tab="teach" data-icon="pin">示教</button></nav>
+<div class="scroll">
+<section id="run">
+<div class="row"><h2>操作模式</h2><small id="modeCode">AUTO</small></div>
+<div class="segments"><button data-mode="auto">自動分揀</button><button data-mode="ik">手動 IK</button><button data-mode="fk">關節 FK</button></div>
+<div id="automatic"><div class="actions"><button id="play" class="primary"></button><button id="reset" data-icon="reset">重置</button></div>
+<label class="row" for="speed">輸送帶速度 <output id="speedVal"></output></label>
+<input type="range" id="speed" min="0.1" max="0.8" step=".01" value=".36">
+<div class="ends"><span>0.10</span><span>0.80 m/s</span></div></div>
+<div id="manual" hidden>
+<div id="targetPanel"><p>拖曳藍球移動 XY，滾輪調整高度，或輸入目標座標。</p><div id="coords" class="fields"></div></div>
+<div class="row"><label for="grip">夾爪開度</label><output id="gripVal"></output></div><input id="grip" type="range" min="0" max="124">
+</div></section>
+<section id="setup" hidden>
+<h2>機構尺寸 <small>mm</small></h2><form id="geometry"><div class="fields" id="dims"></div>
+<div class="actions"><button class="primary">套用並重置</button><button type="button" id="defaults">預設尺寸</button></div></form>
+<p>套用將清空分揀紀錄和示教點。尺寸太短時，遠端托盤可能超出可達範圍。</p>
+<hr><h2>CAD 障礙物</h2>
+<div id="cadList"></div>
+<button class="wide" data-icon="upload" id="load">載入 STEP / STL</button>
+<p>以毫米、Z 軸朝上載入，使用外接長方體檢查與機械臂的干涉。</p>
+</section>
+<section id="teach" hidden><h2>示教點 <small id="pointCount"></small></h2>
+<p>在控制台調整姿勢，按下記錄儲存六軸角度和開度。回放時依序插補關節角度，偵測到干涉即停止。</p>
+<div class="actions"><button id="save" class="primary" data-icon="plus">記錄姿勢</button><button id="replay" data-icon="play">回放</button></div>
+<div id="points"></div></section>
+<section id="telemetry"><hr>
+<div class="row"><h2>關節角度</h2><span id="live">即時</span></div><div id="joints"></div>
+<hr><div class="row"><h2>末端座標 <small>TCP</small></h2><small>mm</small></div>
+<div id="tcp"></div></section>
+</div></aside></main>
+<dialog id="guide"><div class="row"><h2>操作說明</h2><button id="close" title="關閉" data-icon="x"></button></div>
+<h3>控制模式</h3><p>按 1 自動分揀、2 手動 IK、3 關節 FK。空白鍵暫停或繼續自動運轉。離開自動模式會移除夾持中的工件，返回自動時從待機姿勢開始。每盤裝滿 12 件後自動換盤。</p>
+<h3>位置與姿勢</h3><p>基座底部中心為原點，Z 朝上。IK 讓夾爪垂直向下，拖曳藍球改變水平位置，把滑鼠放在球上滾動可調整高度。FK 直接調整六軸角度。示教點僅保留於本次頁面。</p>
+<h3>驗證範圍</h3><p>工作範圍顯示垂直夾爪的理論外緣，未扣除軸限和障礙。干涉檢查以簡化包圍盒取樣，比對主要連桿、地面、托盤、輸送帶、工件和匯入件。手動模式可進入干涉位置，以利檢查。</p>
+<p>僅供運動學模擬，不含負載、動力學或實機安全驗證。模型在本機解析，不上傳。</p></dialog>
+<input type="file" id="file" accept=".step,.stp,.stl" hidden>
+<script src="./occt-import-js.js"></script><script src="./simulator.js"></script></body></html>
